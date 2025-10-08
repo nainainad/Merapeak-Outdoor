@@ -1,0 +1,134 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Model baru untuk Admin
+model Admin {
+  adminId     Int      @id @default(autoincrement())
+  nama        String?
+  email       String   @unique
+  password    String
+  firstName   String?
+  lastName    String?
+  phone       String?
+  gender      String?
+  address     String?
+  notifikasi Notifikasi[]
+  role        String   @default("admin")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Customer {
+  customerId        Int      @id @default(autoincrement())
+  nama      String
+  email     String?
+  noHp      String
+  alamat    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  Penyewaan Penyewaan[]
+}
+
+model KategoriAlat {
+  kategoriAlatId        Int           @id @default(autoincrement())
+  nama      String        @unique
+  deskripsi String?
+  alat      AlatCamping[] // relasi ke AlatCamping
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model AlatCamping {
+  alatCampingId               Int          @id @default(autoincrement())
+  nama             String
+  deskripsi        String
+  stok             Int
+  hargaSewaPerHari Int
+  imageUrl         String?
+  status           Boolean      @default(true)
+  kategoriId       Int
+  rentCount   Int      @default(0)
+  kategori         KategoriAlat @relation(fields: [kategoriId], references: [kategoriAlatId])
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  DetailSewa DetailSewa[]
+}
+
+model Penyewaan {
+  penyewaanId                     Int            @id @default(autoincrement())
+  customerId             Int
+  customer               Customer       @relation(fields: [customerId], references: [customerId])
+  nama                   String
+  tanggalAmbil           DateTime
+  tanggalKembaliActual   DateTime?
+  denda                  Int            @default(0)
+  totalBiaya             Int
+  processedByAdmin Boolean?
+  durasiPenyewaan     Int
+  jamAmbilBarang      DateTime
+  ktpPhotoUrl           String?
+  notifikasi Notifikasi[]
+  statusId               Int?
+  status                 StatusPenyewaan? @relation(fields: [statusId], references: [statusPenyewaanId])
+  statusLogs     StatusLog[]
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  DetailSewa DetailSewa[]
+}
+
+model StatusLog {
+  id            Int   @id @default(autoincrement())
+  penyewaanId   Int
+  status        String
+  createdAt     DateTime @default(now()) // kapan status ini dicatat
+  changedBy   String?
+  // relasi balik
+  penyewaan     Penyewaan  @relation(fields: [penyewaanId], references: [penyewaanId])
+}
+
+model StatusPenyewaan {
+  statusPenyewaanId           Int         @id @default(autoincrement())
+  namaStatus   String      @unique
+  deskripsi    String
+  warnaLabel   String
+  isFinal      Boolean     @default(false)
+  urutanProses Int
+  penyewaan    Penyewaan[] // Relasi ke Penyewaan
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model DetailSewa {
+  detailSewaId            Int         @id @default(autoincrement())
+  penyewaanId   Int
+  alatCampingId Int
+  jumlah        Int
+  hargaSewa     Int
+  totalHarga    Int
+  penyewaan     Penyewaan   @relation(fields: [penyewaanId], references: [penyewaanId])
+  alatCamping   AlatCamping @relation(fields: [alatCampingId], references: [alatCampingId])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Notifikasi {
+  id          Int        @id @default(autoincrement())
+  pesan       String
+  dibaca      Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  penyewaanId Int?
+  penyewaan     Penyewaan?   @relation(fields: [penyewaanId], references: [penyewaanId])
+  adminId     Int
+  admin       Admin      @relation(fields: [adminId], references: [adminId])
+}
